@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.6.2](https://github.com/node-modules/detect-port/compare/v1.6.1...v1.6.2) (2026-12-29)
+
+
+### Miscellaneous Chores
+
+* publish with npm trusted publishing and provenance ([#69](https://github.com/node-modules/detect-port/issues/69)) ([546c13e](https://github.com/node-modules/detect-port/commit/546c13e90535b07de961bca29217b9ab0626ccf1)), refs [#64](https://github.com/node-modules/detect-port/issues/64)
+* use `util.debuglog` instead of the `debug` package, so debug logs now need `NODE_DEBUG=detect-port,wait-port` instead of `DEBUG` ([158672a](https://github.com/node-modules/detect-port/commit/158672a00327632144425455975f55b688fccc49))
+
 ## [1.6.1](https://github.com/node-modules/detect-port/compare/v1.6.0...v1.6.1) (2024-05-08)
 
 
