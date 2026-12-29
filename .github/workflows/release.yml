@@ -112,7 +112,17 @@ jobs:
 
       - name: Sync to npmmirror
         continue-on-error: true
-        run: curl -fsS -X PUT https://registry-direct.npmmirror.com/-/package/detect-port/syncs
+        run: |
+          # npm needs some minutes before a new version can be downloaded, the mirror would miss it.
+          for _ in {1..40}; do
+            if npm view "detect-port@$VERSION" version --prefer-online 2> /dev/null | grep -qxF "$VERSION" &&
+              curl -fsSI -o /dev/null "https://registry.npmjs.org/detect-port/-/detect-port-$VERSION.tgz" 2> /dev/null; then
+              echo "detect-port@$VERSION can be downloaded."
+              break
+            fi
+            sleep 15
+          done
+          curl -fsS -X PUT https://registry-direct.npmmirror.com/-/package/detect-port/syncs
 
       - name: Create GitHub release
         env:
