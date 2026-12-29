@@ -74,10 +74,12 @@ describe('test/detect-port.test.js', () => {
       // https://github.com/nodejs/node/blob/6af72d4b037eba38d94395f57a03a498a2efef09/lib/net.js#L1463
       // mock dns.lookup
       mm(dns, '__rawLookup', dns.lookup);
-      mm(dns, 'lookup', (address, callback) => {
+      mm(dns, 'lookup', (address, ...args) => {
         if (address !== 'localhost') {
-          return dns.__rawLookup(address, callback);
+          return dns.__rawLookup(address, ...args);
         }
+        // newer Node.js versions pass options before the callback
+        const callback = args[args.length - 1];
         process.nextTick(() => {
           const err = new Error(`getaddrinfo ENOTFOUND ${address}`);
           err.code = 'ENOTFOUND';
