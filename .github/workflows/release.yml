@@ -1,19 +1,134 @@
 name: Release
 
+# Publish only when a merged pull request changes the version in package.json.
 on:
   push:
     branches: [ master ]
+    paths: [ package.json ]
 
 permissions:
-  contents: write
-  deployments: write
-  issues: write
-  pull-requests: write
-  id-token: write
+  contents: read
 
 jobs:
-  release:
-    name: NPM
-    uses: node-modules/github-actions/.github/workflows/npm-release.yml@master
-    secrets:
-      GIT_TOKEN: ${{ secrets.GIT_TOKEN }}
+  version:
+    name: Check version change
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.version.outputs.changed }}
+      previous: ${{ steps.version.outputs.previous }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Compare package versions
+        id: version
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          previous=$(git show "$BEFORE_SHA:package.json" | jq -r .version)
+          version=$(jq -r .version package.json)
+          if [ "$previous" = "$version" ]; then
+            echo "::notice::The version is still $version, nothing to publish."
+            exit 0
+          fi
+          {
+            echo "changed=true"
+            echo "previous=$previous"
+            echo "version=$version"
+          } >> "$GITHUB_OUTPUT"
+
+  # Dev dependencies run here, in a job that has no permission to publish.
+  build:
+    name: Build npm package
+    needs: version
+    if: needs.version.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm install --no-package-lock --no-fund
+
+      - name: Build and pack
+        run: |
+          npm run prepublishOnly
+          npm pack --ignore-scripts
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: npm-package
+          path: detect-port-*.tgz
+          if-no-files-found: error
+
+  publish:
+    name: Publish to npm
+    needs: [ version, build ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # GitHub release
+      id-token: write # npm trusted publishing and provenance
+    concurrency:
+      group: npm-release
+      cancel-in-progress: false
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      PREVIOUS: ${{ needs.version.outputs.previous }}
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      - name: Use npm with trusted publishing support
+        run: npm install --global npm@11
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: npm-package
+
+      - name: Publish with npm trusted publishing
+        run: |
+          set -euo pipefail
+          if npm view "detect-port@$VERSION" version | grep -qxF "$VERSION"; then
+            echo "detect-port@$VERSION is already published."
+            exit 0
+          fi
+          args=(--provenance --access public)
+          # A stable version gets no --tag, so npm refuses to move latest backward.
+          if [[ "$VERSION" == *-* ]]; then
+            args+=(--tag next)
+          fi
+          npm publish "./detect-port-$VERSION.tgz" "${args[@]}"
+
+      - name: Sync to npmmirror
+        continue-on-error: true
+        run: curl -fsS -X PUT https://registry-direct.npmmirror.com/-/package/detect-port/syncs
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "$tag already has a GitHub release."
+            exit 0
+          fi
+          args=(--title "$tag" --target "$GITHUB_SHA" --generate-notes --notes-start-tag "v$PREVIOUS")
+          if [[ "$VERSION" == *-* ]]; then
+            args+=(--prerelease)
+          fi
+          gh release create "$tag" "${args[@]}"
