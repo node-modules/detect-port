@@ -14,3 +14,11 @@ jobs:
     with:
       os: 'ubuntu-latest'
       version: '16, 18, 20, 22'
+
+  Vitest:
+    name: Vitest
+    uses: node-modules/github-actions/.github/workflows/node-test.yml@master
+    with:
+      os: 'ubuntu-latest'
+      version: '20, 22'
+      test: 'npm run ci:vitest'

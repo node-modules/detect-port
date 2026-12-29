@@ -14,6 +14,7 @@ export default defineConfig({
     ],
     coverage: {
       provider: 'v8',
+      experimentalAstAwareRemapping: true,
       reporter: ['text', 'json', 'html'],
       include: ['src/**/*.ts'],
       exclude: [
