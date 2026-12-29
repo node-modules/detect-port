@@ -92,9 +92,6 @@ jobs:
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
 
-      - name: Use npm with trusted publishing support
-        run: npm install --global npm@11
-
       - uses: actions/download-artifact@v8
         with:
           name: npm-package
