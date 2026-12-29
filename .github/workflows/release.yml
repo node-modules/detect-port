@@ -71,9 +71,6 @@ jobs:
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
 
-      - name: Use npm with trusted publishing support
-        run: npm install --global npm@11
-
       # The package has no build step, so no dependency is installed here.
       - name: Publish with npm trusted publishing
         run: |
