@@ -76,7 +76,12 @@ async function tryListen(port: number, maxPort: number, hostname?: string): Prom
 
   // 1. check null / undefined
   try {
-    await listen(port);
+    const freePort = await listen(port);
+    if (port === 0) {
+      // keep checking the same random port, listening on 0 again would pick another one
+      port = freePort;
+      maxPort = Math.min(port + 10, 65535);
+    }
   } catch (err) {
     // ignore random listening
     if (port === 0) {

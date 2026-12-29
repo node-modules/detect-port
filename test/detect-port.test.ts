@@ -81,6 +81,20 @@ describe('test/detect-port.test.ts', () => {
       assert(port >= 1024 && port < 65535);
     });
 
+    it('should not return a random port which was listened to 127.0.0.1', async () => {
+      const busyPort = 25000;
+      const externalIP = ip();
+      const listen: (...args: any[]) => net.Server = net.Server.prototype.listen;
+      // the system can pick a port for the external ip that is only listened to 127.0.0.1
+      mm(net.Server.prototype, 'listen', function mockListen(this: net.Server, port: number, hostname?: string, cb?: () => void) {
+        const realPort = port === 0 && hostname === externalIP ? busyPort : port;
+        return listen.call(this, realPort, hostname, cb);
+      });
+
+      const port = await detectPort();
+      assert.notEqual(port, busyPort);
+    });
+
     it('should detect work', async () => {
       let port = await detect();
       assert(port >= 1024 && port < 65535);
