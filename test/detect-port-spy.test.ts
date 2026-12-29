@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import * as net from 'node:net';
+import { createServer } from 'node:net';
 import { once } from 'node:events';
 
 describe('test/detect-port-spy.test.ts - Use spies to reach remaining coverage', () => {
-  let originalCreateServer: typeof net.createServer;
+  let originalCreateServer: typeof createServer;
 
   beforeEach(() => {
-    originalCreateServer = net.createServer;
+    originalCreateServer = createServer;
   });
 
   afterEach(() => {

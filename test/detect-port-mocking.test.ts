@@ -1,22 +1,23 @@
 import { describe, it, expect, vi } from 'vitest';
+import dns from 'node:dns';
 import { createServer, type Server } from 'node:net';
 import { once } from 'node:events';
 
 describe('test/detect-port-mocking.test.ts - Mocking to reach 100% coverage', () => {
   it('should handle ENOTFOUND DNS error by resolving with the port', async () => {
-    // This test aims to trigger the ENOTFOUND error handling
-    // We'll use a hostname that might cause DNS issues
     const { detectPort } = await import('../src/index.js');
-    
-    // Try with a hostname that should not exist
-    // The code should handle ENOTFOUND and return the port anyway
+
+    // Mock the lookup, a real one depends on the network and can take longer than the test timeout
+    const lookup = vi.spyOn(dns, 'lookup').mockImplementation(((hostname: string, ...args: any[]) => {
+      const err = Object.assign(new Error(`getaddrinfo ENOTFOUND ${hostname}`), { code: 'ENOTFOUND' });
+      process.nextTick(args.at(-1), err);
+    }) as any);
     try {
-      const port = await detectPort({ port: 9999, hostname: 'this-hostname-definitely-does-not-exist-123456789.local' });
-      // If we get here, either the hostname resolved or ENOTFOUND was handled
-      expect(port).toBeGreaterThanOrEqual(9999);
-    } catch (err: any) {
-      // It's okay if it fails - the hostname resolution behavior varies by system
-      console.log('DNS error (expected on some systems):', err.message);
+      const port = await detectPort({ port: 9999, hostname: 'not-exists.local' });
+      expect(port).toBe(9999);
+      expect(lookup).toHaveBeenCalledOnce();
+    } finally {
+      lookup.mockRestore();
     }
   });
 

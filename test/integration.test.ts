@@ -147,20 +147,18 @@ describe('test/integration.test.ts - Integration scenarios', () => {
     });
 
     it('should handle detectPort with callback in production-like scenario', async () => {
-      return new Promise<void>((resolve) => {
-        detectPort(21000, (err, port) => {
-          expect(err).toBeNull();
-          expect(port).toBeGreaterThanOrEqual(21000);
-
-          // Use the detected port to start a server
-          const server = createServer();
-          server.listen(port!, '0.0.0.0', () => {
-            expect(server.listening).toBe(true);
-            server.close();
-            resolve();
-          });
-        });
+      const { err, port } = await new Promise<{ err: Error | null, port?: number }>(resolve => {
+        detectPort(21000, (err, port) => resolve({ err, port }));
       });
+      expect(err).toBeNull();
+      expect(port).toBeGreaterThanOrEqual(21000);
+
+      // Use the detected port to start a server
+      const server = createServer();
+      server.listen(port, '0.0.0.0');
+      await once(server, 'listening');
+      expect(server.listening).toBe(true);
+      server.close();
     });
   });
 
