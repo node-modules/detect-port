@@ -81,6 +81,7 @@ jobs:
     concurrency:
       group: npm-release
       cancel-in-progress: false
+      queue: max
     env:
       VERSION: ${{ needs.version.outputs.version }}
       PREVIOUS: ${{ needs.version.outputs.previous }}
