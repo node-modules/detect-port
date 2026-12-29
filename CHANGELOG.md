@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.1](https://github.com/node-modules/detect-port/compare/v2.1.0...v2.1.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* check the same random port on every address ([#66](https://github.com/node-modules/detect-port/issues/66)) ([7f3bd1e](https://github.com/node-modules/detect-port/commit/7f3bd1e8afa9e91e7f7dc79079f7db3d4dffd44a))
+
 ## [2.1.0](https://github.com/node-modules/detect-port/compare/v2.0.1...v2.1.0) (2024-12-10)
 
 
